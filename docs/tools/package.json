@@ -1,0 +1,7 @@
+{
+  "name": "streamsphere-docs-tools",
+  "private": true,
+  "description": "Builds the submission PDFs from Markdown (marked + mermaid rendered in headless Chromium).",
+  "scripts": { "build": "node build-pdfs.mjs" },
+  "dependencies": { "marked": "^16.0.0", "mermaid": "^11.0.0", "playwright-core": "^1.50.0" }
+}
