@@ -1,0 +1,47 @@
+name: Deploy
+
+# Triggers Render deploy hooks after CI succeeds on main. Hook URLs are repository/environment
+# secrets (never committed). Without them the job explains what to configure and exits cleanly.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment: { description: "Target environment", type: choice, options: [production, staging], default: production }
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'production' }}
+    env:
+      HOOK_API: ${{ secrets.RENDER_DEPLOY_HOOK_API }}
+      HOOK_MEDIA: ${{ secrets.RENDER_DEPLOY_HOOK_MEDIA }}
+      HOOK_WEB: ${{ secrets.RENDER_DEPLOY_HOOK_WEB }}
+      PUBLIC_WEB_URL: ${{ vars.PUBLIC_WEB_URL }}
+      PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL }}
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          if [ -z "$HOOK_API" ] || [ -z "$HOOK_WEB" ] || [ -z "$HOOK_MEDIA" ]; then
+            echo "::notice::Render deploy hooks not configured (RENDER_DEPLOY_HOOK_API/MEDIA/WEB). See DEPLOYMENT.md."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Trigger deploys (media → api → web)
+        if: steps.cfg.outputs.skip != 'true'
+        run: |
+          for hook in "$HOOK_MEDIA" "$HOOK_API" "$HOOK_WEB"; do curl -fsS -X POST "$hook" > /dev/null; done
+      - name: Smoke test (allows for free-tier cold start)
+        if: steps.cfg.outputs.skip != 'true' && env.PUBLIC_API_URL != ''
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$PUBLIC_API_URL/health" && curl -fsS "$PUBLIC_API_URL/api/v1/plans" > /dev/null; then echo "API healthy"; exit 0; fi
+            sleep 20
+          done
+          echo "API did not become healthy" && exit 1

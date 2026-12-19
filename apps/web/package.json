@@ -14,7 +14,7 @@
     "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/node": "^26.6.12",
@@ -22,7 +22,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "4",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^15.5.31",
+    "eslint-config-next": "^16.5.3",
     "jsdom": "^31.3.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
@@ -30,12 +30,12 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.10.0",
+    "@hookform/resolvers": "^5.9.2",
     "@tanstack/react-query": "^5.108.9",
-    "next": "^15.5.31",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.94.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   }
 }

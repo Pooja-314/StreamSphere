@@ -141,7 +141,9 @@ studioRouter.post("/content", h(async (req, res) => {
 }));
 
 studioRouter.patch("/content/:id", h(async (req, res) => {
-  const b = validate(contentSchema.partial(), req.body);
+  const parsed = validate(contentSchema.partial(), req.body);
+  // Zod applies defaults even to omitted optional keys; keep only fields the client actually sent.
+  const b = Object.fromEntries(Object.entries(parsed).filter(([k]) => k in (req.body ?? {}))) as typeof parsed;
   const { genreIds, metadata, ...fields } = b;
   const content = await prisma.$transaction(async (tx) => {
     const c = await tx.content.update({ where: { id: req.params.id }, data: fields });

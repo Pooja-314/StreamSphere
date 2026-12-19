@@ -1,0 +1,14 @@
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/.env
+**/storage
+**/data
+**/__pycache__
+**/.pytest_cache
+services/media/work
+services/media/tests/fixtures
+apps/web/e2e/.clip.mp4
+docs/submission/*.pdf
+.git

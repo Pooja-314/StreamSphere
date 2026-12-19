@@ -2,11 +2,17 @@
   "name": "streamsphere",
   "private": true,
   "version": "1.0.0",
-  "workspaces": ["apps/api", "apps/web"],
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
   "scripts": {
     "dev:api": "npm -w apps/api run dev",
     "dev:web": "npm -w apps/web run dev",
     "test": "npm -w apps/api test && npm -w apps/web test",
     "lint": "npm -w apps/web run lint && npm -w apps/api run typecheck"
+  },
+  "overrides": {
+    "effect": "^3.22.1"
   }
 }

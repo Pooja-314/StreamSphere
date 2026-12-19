@@ -25,21 +25,28 @@ export function Player({ contentId, title }: { contentId: string; title: string 
   const [resume, setResume] = useState(0);
   const [status, setStatus] = useState("Authorizing playback…");
 
-  const start = useCallback(async () => {
-    setError(null);
-    try {
-      const a = await api<Authorized>("/playback/authorize", { method: "POST", idempotencyKey: newKey(), body: { contentId, deviceFingerprint: deviceFingerprint(), deviceName: navigator.userAgent.includes("Mobile") ? "Mobile browser" : "Desktop browser" } });
-      session.current = a.data.sessionId;
-      setResume(a.data.resumePositionSec);
-      setStatus("Securing stream…");
-      const r = await api<{ streamUrl: string }>("/playback/redeem", { method: "POST", body: { token: a.data.playbackToken } });
-      setSrc(r.data.streamUrl);
-      setStatus("");
-    } catch (e) {
-      setError(e as ApiError);
-      setStatus("");
-    }
-  }, [contentId]);
+  const [attempt, setAttempt] = useState(0);
+  const restart = useCallback(() => { session.current = null; setSrc(null); setError(null); setStatus("Authorizing playback…"); setAttempt((a) => a + 1); }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const a = await api<Authorized>("/playback/authorize", { method: "POST", idempotencyKey: newKey(), body: { contentId, deviceFingerprint: deviceFingerprint(), deviceName: navigator.userAgent.includes("Mobile") ? "Mobile browser" : "Desktop browser" } });
+        if (cancelled) return;
+        session.current = a.data.sessionId;
+        setResume(a.data.resumePositionSec);
+        setStatus("Securing stream…");
+        const r = await api<{ streamUrl: string }>("/playback/redeem", { method: "POST", body: { token: a.data.playbackToken } });
+        if (cancelled) return;
+        setSrc(r.data.streamUrl);
+        setStatus("");
+      } catch (e) {
+        if (!cancelled) { setError(e as ApiError); setStatus(""); }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [contentId, attempt]);
 
   const beat = useCallback(async (final = false) => {
     const v = video.current, sid = session.current;
@@ -50,12 +57,11 @@ export function Player({ contentId, title }: { contentId: string; title: string 
       else await api(`/playback/sessions/${sid}/heartbeat`, { method: "POST", body });
     } catch (e) {
       const err = e as ApiError;
-      if (err.status === 410) { v.pause(); session.current = null; setSrc(null); setStatus("Session expired — re-authorizing…"); void start(); }
+      if (err.status === 410) { v.pause(); restart(); }
       else if (err.status === 403) { v.pause(); setSrc(null); setError(err); }
     }
-  }, [start]);
+  }, [restart]);
 
-  useEffect(() => { void start(); }, [start]);
   useEffect(() => {
     const t = setInterval(() => { if (video.current && !video.current.paused) void beat(); }, HEARTBEAT_MS);
     const leave = () => void beat(true);
@@ -73,7 +79,7 @@ export function Player({ contentId, title }: { contentId: string; title: string 
         <div className="flex gap-2">
           {needsPlan && <Link href="/plans" className="btn-primary">View plans</Link>}
           {error.code === "DEVICE_LIMIT_REACHED" && <Link href="/account#devices" className="btn-primary">Manage devices</Link>}
-          <button className="btn-ghost" onClick={() => void start()}>Retry</button>
+          <button className="btn-ghost" onClick={restart}>Retry</button>
         </div>
       </div>
     );

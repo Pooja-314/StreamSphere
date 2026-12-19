@@ -1,0 +1,104 @@
+# Full local stack: PostgreSQL + Redis + API + BullMQ worker + FastAPI/FFmpeg + Next.js.
+# Usage: cp .env.example .env  (set secrets)  &&  docker compose up --build
+name: streamsphere
+
+x-api-env: &api-env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://${POSTGRES_USER:-streamsphere}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-streamsphere}
+  REDIS_URL: redis://redis:6379
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET}
+  PLAYBACK_SIGNING_SECRET: ${PLAYBACK_SIGNING_SECRET:?set PLAYBACK_SIGNING_SECRET}
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?set INTERNAL_SERVICE_TOKEN}
+  PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:4000}
+  API_INTERNAL_URL: http://api:4000
+  MEDIA_SERVICE_URL: http://media:8000
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+  STORAGE_DIR: /data/storage
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-streamsphere}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-streamsphere}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy: { resources: { limits: { cpus: "1.0", memory: 512M } } }
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy: { resources: { limits: { cpus: "0.5", memory: 192M } } }
+    restart: unless-stopped
+
+  media:
+    build: { context: services/media }
+    environment:
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?set INTERNAL_SERVICE_TOKEN}
+      MAX_SOURCE_MB: ${MAX_SOURCE_MB:-300}
+      MAX_TRANSCODE_SEC: ${MAX_TRANSCODE_SEC:-60}
+    volumes: [mediawork:/work]
+    deploy: { resources: { limits: { cpus: "1.5", memory: 1G } } } # FFmpeg is the heaviest component
+    restart: unless-stopped
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      <<: *api-env
+      RUN_WORKER_IN_PROCESS: "false"
+      SEED_ON_START: ${SEED_ON_START:-true}
+    ports: ["4000:4000"]
+    volumes: [mediastore:/data/storage]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      media: { condition: service_healthy }
+    stop_grace_period: 15s
+    deploy: { resources: { limits: { cpus: "1.0", memory: 512M } } }
+    restart: unless-stopped
+
+  worker:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    command: ["node", "dist/src/worker.js"]
+    environment:
+      <<: *api-env
+      RUN_MIGRATIONS: "false"
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+    volumes: [mediastore:/data/storage]
+    healthcheck: { disable: true }
+    depends_on:
+      api: { condition: service_healthy }
+    stop_grace_period: 60s # lets in-flight media jobs finish (graceful shutdown)
+    deploy: { resources: { limits: { cpus: "1.0", memory: 512M } } }
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args: { API_ORIGIN: http://api:4000 }
+    ports: ["3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    deploy: { resources: { limits: { cpus: "0.5", memory: 384M } } }
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  mediastore:
+  mediawork:
