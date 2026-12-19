@@ -54,7 +54,7 @@ describe("content editor publishing workflow", () => {
     expect((await api().get("/api/v1/catalog/the-paper-moon")).status).toBe(404);
     const blocked = await api().post(`/api/v1/studio/content/${created.body.data.id}/publish`).set(auth(t));
     expect(blocked.status).toBe(422); // no poster yet
-    await api().patch(`/api/v1/studio/content/${created.body.data.id}`).set(auth(t)).send({ posterUrl: "https://picsum.photos/seed/paper-moon/400/600", metadata: { director: "Test Director", language: "English" } }).expect(200);
+    await api().patch(`/api/v1/studio/content/${created.body.data.id}`).set(auth(t)).send({ posterUrl: "/posters/neon-horizon.jpg", metadata: { director: "Test Director", language: "English" } }).expect(200);
     await api().post(`/api/v1/studio/content/${created.body.data.id}/publish`).set(auth(t)).expect(200);
     const pub = await api().get("/api/v1/catalog/the-paper-moon");
     expect(pub.status).toBe(200);

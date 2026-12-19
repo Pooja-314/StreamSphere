@@ -21,7 +21,7 @@ export function Columns({ data, label }: { data: { name: string; value: number }
     <figure aria-label={label}>
       <div className="flex h-40 items-end gap-1">
         {data.map((d) => (
-          <div key={d.name} className="flex flex-1 flex-col items-center justify-end gap-1" title={`${d.name}: ${d.value}`}>
+          <div key={d.name} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${d.name}: ${d.value}`}>
             <span className="text-[10px] tabular-nums text-muted">{d.value}</span>
             <span className="w-full rounded-t bg-gradient-to-t from-brand to-brand-2" style={{ height: `${(d.value / max) * 100}%`, minHeight: 2 }} />
           </div>

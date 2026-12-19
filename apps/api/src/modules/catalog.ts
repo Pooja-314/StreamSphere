@@ -83,6 +83,8 @@ catalogRouter.get("/catalog/:slug", authenticate(false), h(async (req, res) => {
 }));
 
 // ---------------- Studio (content editor) ----------------
+// https URLs or same-site paths (e.g. /posters/x.jpg); blocks javascript:/data: URLs that could become XSS vectors.
+const imageUrl = z.string().max(1000).regex(/^(https:\/\/[^\s]+|\/[\w\-./]+)$/, "Must be an https URL or a site-relative path");
 const contentSchema = z.object({
   title: z.string().trim().min(1).max(200),
   type: z.enum(CONTENT_TYPES),
@@ -90,8 +92,8 @@ const contentSchema = z.object({
   releaseYear: z.number().int().min(1900).max(2100),
   durationSec: z.number().int().min(60).max(60 * 60 * 100),
   maturityRating: z.enum(MATURITY).default("PG-13"),
-  posterUrl: z.string().url().max(1000).nullable().optional(),
-  backdropUrl: z.string().url().max(1000).nullable().optional(),
+  posterUrl: imageUrl.nullable().optional(),
+  backdropUrl: imageUrl.nullable().optional(),
   requiredTier: z.number().int().min(1).max(3).default(1),
   featured: z.boolean().default(false),
   genreIds: z.array(z.string()).max(10).default([]),

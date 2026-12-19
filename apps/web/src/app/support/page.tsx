@@ -44,7 +44,7 @@ function Support() {
               </button></li>))}</ul>
           )}
         </aside>
-        <section>
+        <section className="min-w-0">
           {!sel ? <Empty title="Select a subscriber">Search by email, then inspect subscription status, entitlements and playback access.</Empty> : detail.isLoading ? <Loading /> : detail.error ? <ErrorState error={detail.error} /> : d && (
             <div className="space-y-6">
               {msg && <Notice kind="success">{msg}</Notice>}

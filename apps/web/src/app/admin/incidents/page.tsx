@@ -56,7 +56,7 @@ function IncidentCenter() {
               <div className="flex gap-2"><Badge tone={statusTone(i.severity)}>{i.severity}</Badge><Badge tone={statusTone(i.status)}>{i.status}</Badge></div>
               <p className="mt-1 text-sm font-medium">{i.title}</p><p className="text-xs text-muted">{date(i.createdAt)}</p></button></li>))}</ul>
         )}</aside>
-        <section>
+        <section className="min-w-0">
           {!sel ? <Empty title="Select or simulate an incident">Each simulation injects a fault, captures diagnostics and structured logs, and must pass an automated regression check before it can be resolved.</Empty> : !d ? <Loading /> : (
             <div className="space-y-4">
               <div className="card p-6">
