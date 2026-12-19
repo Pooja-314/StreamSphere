@@ -1,0 +1,10 @@
+export const ROLES = ["VIEWER", "CONTENT_EDITOR", "MEDIA_OPS", "SUBSCRIPTION_SUPPORT", "ADMIN"] as const;
+export type RoleName = (typeof ROLES)[number];
+export const CONTENT_TYPES = ["MOVIE", "SERIES", "DOCUMENTARY"] as const;
+export const CONTENT_STATUS = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
+export const MATURITY = ["G", "PG", "PG-13", "R", "TV-MA"] as const;
+export const JOB_STATUS = ["QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "DEAD"] as const;
+export const INCIDENT_TYPES = ["FAILED_TRANSCODING", "PLAYBACK_INTERRUPTION", "ENTITLEMENT_MISMATCH", "HIGH_LATENCY", "STORAGE_OUTAGE"] as const;
+export const INCIDENT_STATUS = ["OPEN", "INVESTIGATING", "MITIGATED", "RESOLVED"] as const;
+export const SEVERITIES = ["SEV1", "SEV2", "SEV3", "SEV4"] as const;
+export const ALLOWED_VIDEO_MIME = ["video/mp4", "video/webm", "video/quicktime"] as const;
