@@ -1,4 +1,7 @@
 import { PrismaClient as PgClient } from "./generated/pg/client";
+import { PrismaClient as SqliteClient } from "./generated/sqlite/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { config, isSqlite } from "./config";
 export const isSqliteMode = isSqlite;
 
@@ -6,11 +9,9 @@ export const isSqliteMode = isSqlite;
 // SQLite is an explicit, opt-in demo mode selected solely by a file: DATABASE_URL.
 function create(): PgClient {
   if (isSqlite) {
-    const { PrismaClient } = require("./generated/sqlite/client");
-    const { PrismaBetterSqlite3 } = require("@prisma/adapter-better-sqlite3");
-    return new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: config.DATABASE_URL }) }) as PgClient;
+    // Same schema, same generated API surface; only the SQL dialect differs.
+    return new SqliteClient({ adapter: new PrismaBetterSqlite3({ url: config.DATABASE_URL }) }) as unknown as PgClient;
   }
-  const { PrismaPg } = require("@prisma/adapter-pg");
   return new PgClient({ adapter: new PrismaPg({ connectionString: config.DATABASE_URL }) });
 }
 

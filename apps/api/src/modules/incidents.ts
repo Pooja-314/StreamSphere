@@ -19,7 +19,7 @@ async function event(incidentId: string, level: "info" | "warn" | "error", messa
 }
 
 /** Synthetic origin probe: same code path costs (fault latency + storage check) as a stream request. */
-async function probeOrigin(samples = 5) {
+async function probeOrigin(samples = 5, stopAboveMs = Infinity) {
   const times: number[] = [];
   for (let i = 0; i < samples; i++) {
     const t0 = Date.now();
@@ -28,6 +28,7 @@ async function probeOrigin(samples = 5) {
     const ms = Date.now() - t0;
     times.push(ms);
     recordLatency(ms);
+    if (ms > stopAboveMs) break; // SLO already breached; no need to keep probing
   }
   times.sort((a, b) => a - b);
   return { samples: times, p95: times[Math.min(times.length - 1, Math.floor(times.length * 0.95))] };
@@ -120,14 +121,14 @@ const playbooks: Record<IncidentType, Playbook> = {
   },
   HIGH_LATENCY: {
     title: "High CDN / origin latency", severity: "SEV3",
-    async simulate() { faults.cdnLatencyMs = 2500; resetLatency(); return { injectedLatencyMs: 2500 }; },
+    async simulate() { faults.cdnLatencyMs = 1500; resetLatency(); return { injectedLatencyMs: 1500 }; },
     async diagnose() {
-      const probe = await probeOrigin(3);
+      const probe = await probeOrigin(2);
       return { data: { probe, rolling: latencyStats(), injectedLatencyMs: faults.cdnLatencyMs },
         rootCause: probe.p95 > 1000 ? `Origin p95 ${probe.p95}ms (SLO 500ms). Delay is added before the storage read on every stream request (degraded CDN edge simulated).` : "Latency within SLO." };
     },
     async recover() { faults.cdnLatencyMs = 0; resetLatency(); return { action: "failed over to healthy edge (latency fault cleared)" }; },
-    async regression() { const probe = await probeOrigin(5); return { pass: probe.p95 < 500, detail: probe }; },
+    async regression() { const probe = await probeOrigin(5, 500); return { pass: probe.p95 < 500, detail: probe }; },
   },
   STORAGE_OUTAGE: {
     title: "Media storage outage", severity: "SEV1",
