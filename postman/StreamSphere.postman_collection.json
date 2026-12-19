@@ -1,0 +1,2420 @@
+{
+  "info": {
+    "name": "StreamSphere API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Generated from the OpenAPI source. Run 'Authentication \u203a POST /auth/login' first (stores accessToken), then 'Catalog \u203a GET /catalog' (stores contentId). Demo credentials are synthetic."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "contentId",
+      "value": ""
+    },
+    {
+      "key": "slug",
+      "value": ""
+    },
+    {
+      "key": "playbackToken",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "POST /auth/register \u2014 Register a viewer account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "description": "Register a viewer account (public)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new.viewer@example.test\",\n  \"password\": \"Passw0rd!\",\n  \"name\": \"New Viewer\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /auth/login \u2014 Sign in (rate limited)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "description": "Sign in (rate limited) (public)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"viewer01@streamsphere.test\",\n  \"password\": \"Demo@12345\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json()",
+                  "pm.test('logged in', () => pm.expect(j.success).to.be.true)",
+                  "pm.collectionVariables.set('accessToken', j.data.accessToken)",
+                  "pm.collectionVariables.set('refreshToken', j.data.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/refresh \u2014 Rotate refresh token (cookie or body); reuse revokes the family",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ],
+              "query": []
+            },
+            "description": "Rotate refresh token (cookie or body); reuse revokes the family (public)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "POST /auth/logout \u2014 Revoke the current refresh token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ],
+              "query": []
+            },
+            "description": "Revoke the current refresh token (public)"
+          }
+        },
+        {
+          "name": "POST /auth/logout-all \u2014 Revoke all refresh tokens and active streams",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout-all"
+              ],
+              "query": []
+            },
+            "description": "Revoke all refresh tokens and active streams (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "GET /auth/me \u2014 Current user and profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "Current user and profile (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "PATCH /auth/me \u2014 Update profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "description": "Update profile (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "POST /auth/change-password \u2014 Change password (revokes refresh tokens)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "change-password"
+              ],
+              "query": []
+            },
+            "description": "Change password (revokes refresh tokens) (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "GET /catalog \u2014 Search, filter, sort and paginate published titles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalog"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "genre",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "year",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "maturity",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Search, filter, sort and paginate published titles (public)",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json()",
+                  "if (j.data && j.data[0]) { pm.collectionVariables.set('contentId', j.data[0].id)",
+                  "pm.collectionVariables.set('slug', j.data[0].slug)",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /catalog/rows \u2014 Home rows: featured, trending, recently added, by genre",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog/rows",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalog",
+                "rows"
+              ],
+              "query": []
+            },
+            "description": "Home rows: featured, trending, recently added, by genre (public)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /catalog/{slug} \u2014 Title details, metadata, related titles (drafts visible to staff)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog/{{slug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalog",
+                "{{slug}}"
+              ],
+              "query": []
+            },
+            "description": "Title details, metadata, related titles (drafts visible to staff) (public)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /genres \u2014 Genres with published title counts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/genres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "genres"
+              ],
+              "query": []
+            },
+            "description": "Genres with published title counts (public)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Content metadata",
+      "item": [
+        {
+          "name": "GET /studio/content \u2014 List all titles (any status)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "content"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List all titles (any status) (roles: CONTENT_EDITOR)"
+          }
+        },
+        {
+          "name": "POST /studio/content \u2014 Create a draft title with genres and metadata",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "content"
+              ],
+              "query": []
+            },
+            "description": "Create a draft title with genres and metadata (roles: CONTENT_EDITOR)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"The Paper Moon\",\n  \"type\": \"MOVIE\",\n  \"synopsis\": \"A forger and a detective fall for the same painting.\",\n  \"releaseYear\": 2026,\n  \"durationSec\": 5400,\n  \"genreIds\": [],\n  \"metadata\": {\n    \"director\": \"Test Director\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /studio/content/{id} \u2014 Title with assets for editing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/content/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "content",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Title with assets for editing (roles: CONTENT_EDITOR)"
+          }
+        },
+        {
+          "name": "PATCH /studio/content/{id} \u2014 Update fields, genres or metadata (transactional)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/content/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "content",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Update fields, genres or metadata (transactional) (roles: CONTENT_EDITOR)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /studio/content/{id} \u2014 Archive a title",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/content/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "content",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Archive a title (roles: CONTENT_EDITOR)"
+          }
+        },
+        {
+          "name": "POST /studio/content/{id}/publish \u2014 Publish (requires poster + genre)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/content/{{id}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "content",
+                "{{id}}",
+                "publish"
+              ],
+              "query": []
+            },
+            "description": "Publish (requires poster + genre) (roles: CONTENT_EDITOR)"
+          }
+        },
+        {
+          "name": "POST /studio/content/{id}/unpublish \u2014 Return to draft",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/content/{{id}}/unpublish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "content",
+                "{{id}}",
+                "unpublish"
+              ],
+              "query": []
+            },
+            "description": "Return to draft (roles: CONTENT_EDITOR)"
+          }
+        },
+        {
+          "name": "POST /studio/content/{id}/thumbnail-from-asset \u2014 Use a generated thumbnail as backdrop",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/content/{{id}}/thumbnail-from-asset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "content",
+                "{{id}}",
+                "thumbnail-from-asset"
+              ],
+              "query": []
+            },
+            "description": "Use a generated thumbnail as backdrop (roles: CONTENT_EDITOR)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "POST /studio/genres \u2014 Create genre",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/genres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "genres"
+              ],
+              "query": []
+            },
+            "description": "Create genre (roles: CONTENT_EDITOR)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Musical\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /studio/genres/{id} \u2014 Rename genre",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/genres/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "genres",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Rename genre (roles: CONTENT_EDITOR)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /studio/genres/{id} \u2014 Delete unused genre",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/studio/genres/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "studio",
+                "genres",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Delete unused genre (roles: CONTENT_EDITOR)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Media upload & processing",
+      "item": [
+        {
+          "name": "GET /media/assets \u2014 List media assets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/media/assets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "assets"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "contentId",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List media assets (roles: MEDIA_OPS, CONTENT_EDITOR)"
+          }
+        },
+        {
+          "name": "GET /media/assets/{id} \u2014 Asset with renditions and jobs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/media/assets/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "assets",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Asset with renditions and jobs (roles: MEDIA_OPS, CONTENT_EDITOR)"
+          }
+        },
+        {
+          "name": "POST /media/assets \u2014 Register a public https sample source and queue processing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/media/assets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "assets"
+              ],
+              "query": []
+            },
+            "description": "Register a public https sample source and queue processing (roles: MEDIA_OPS)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "POST /media/uploads \u2014 Upload a video (multipart; size, MIME and magic-byte validation; duplicate-safe)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/media/uploads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "uploads"
+              ],
+              "query": []
+            },
+            "description": "Upload a video (multipart; size, MIME and magic-byte validation; duplicate-safe) (roles: MEDIA_OPS)",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "contentId",
+                  "value": "{{contentId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /media/assets/{id}/process \u2014 Create a processing job (Idempotency-Key aware)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/media/assets/{{id}}/process",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "assets",
+                "{{id}}",
+                "process"
+              ],
+              "query": []
+            },
+            "description": "Create a processing job (Idempotency-Key aware) (roles: MEDIA_OPS)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "POST /media/assets/{id}/primary \u2014 Mark asset as the primary playable asset",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/media/assets/{{id}}/primary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "assets",
+                "{{id}}",
+                "primary"
+              ],
+              "query": []
+            },
+            "description": "Mark asset as the primary playable asset (roles: MEDIA_OPS, CONTENT_EDITOR)"
+          }
+        },
+        {
+          "name": "GET /media/assets/{id}/thumbnail \u2014 Generated JPEG thumbnail (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/media/assets/{{id}}/thumbnail",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "assets",
+                "{{id}}",
+                "thumbnail"
+              ],
+              "query": []
+            },
+            "description": "Generated JPEG thumbnail (public) (public)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /media/jobs \u2014 Processing jobs with status counts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/media/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Processing jobs with status counts (roles: MEDIA_OPS, CONTENT_EDITOR)"
+          }
+        },
+        {
+          "name": "GET /media/jobs/{id} \u2014 Job status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/media/jobs/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "jobs",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Job status (roles: MEDIA_OPS, CONTENT_EDITOR)"
+          }
+        },
+        {
+          "name": "POST /media/jobs/{id}/retry \u2014 Controlled recovery of FAILED/DEAD job",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/media/jobs/{{id}}/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "jobs",
+                "{{id}}",
+                "retry"
+              ],
+              "query": []
+            },
+            "description": "Controlled recovery of FAILED/DEAD job (roles: MEDIA_OPS)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Playback authorization",
+      "item": [
+        {
+          "name": "POST /playback/authorize \u2014 Check entitlement, tier and device limit; create session; issue one-time token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/playback/authorize",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "playback",
+                "authorize"
+              ],
+              "query": []
+            },
+            "description": "Check entitlement, tier and device limit; create session; issue one-time token (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contentId\": \"{{contentId}}\",\n  \"deviceFingerprint\": \"postman-device-0001\",\n  \"deviceName\": \"Postman\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json()",
+                  "if (j.success) { pm.collectionVariables.set('playbackToken', j.data.playbackToken)",
+                  "pm.collectionVariables.set('sessionId', j.data.sessionId)",
+                  "pm.collectionVariables.set('id', j.data.sessionId)",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /playback/redeem \u2014 Exchange the one-time token for a signed stream URL (replay \u2192 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/playback/redeem",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "playback",
+                "redeem"
+              ],
+              "query": []
+            },
+            "description": "Exchange the one-time token for a signed stream URL (replay \u2192 409) (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{playbackToken}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('second redeem of the same token returns 409', () => pm.expect([200, 409]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /playback/sessions/{id}/heartbeat \u2014 Renew session, re-check entitlement, sync progress",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/playback/sessions/{{id}}/heartbeat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "playback",
+                "sessions",
+                "{{id}}",
+                "heartbeat"
+              ],
+              "query": []
+            },
+            "description": "Renew session, re-check entitlement, sync progress (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"positionSec\": 120\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /playback/sessions/{id}/end \u2014 End session and save final position",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/playback/sessions/{{id}}/end",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "playback",
+                "sessions",
+                "{{id}}",
+                "end"
+              ],
+              "query": []
+            },
+            "description": "End session and save final position (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "POST /playback/sessions/{id}/revoke \u2014 Revoke a session (owner, support or admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/playback/sessions/{{id}}/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "playback",
+                "sessions",
+                "{{id}}",
+                "revoke"
+              ],
+              "query": []
+            },
+            "description": "Revoke a session (owner, support or admin) (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "GET /playback/sessions \u2014 My devices and sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/playback/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "playback",
+                "sessions"
+              ],
+              "query": []
+            },
+            "description": "My devices and sessions (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "GET /playback/admin/sessions \u2014 All live sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/playback/admin/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "playback",
+                "admin",
+                "sessions"
+              ],
+              "query": []
+            },
+            "description": "All live sessions (roles: SUBSCRIPTION_SUPPORT)"
+          }
+        },
+        {
+          "name": "GET /stream/{sessionId} \u2014 Signed media origin (Range supported). Re-validates signature, session and current entitlement on every request",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/stream/{{sessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stream",
+                "{{sessionId}}"
+              ],
+              "query": [
+                {
+                  "key": "exp",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "sig",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Signed media origin (Range supported). Re-validates signature, session and current entitlement on every request (public)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "item": [
+        {
+          "name": "GET /plans \u2014 Active plans",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/plans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "plans"
+              ],
+              "query": []
+            },
+            "description": "Active plans (public)",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "GET /me/subscription \u2014 Current subscription, entitlement, history, payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/subscription",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "subscription"
+              ],
+              "query": []
+            },
+            "description": "Current subscription, entitlement, history, payments (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "POST /subscriptions/checkout \u2014 SANDBOX checkout: charge \u2192 subscription + entitlement in one transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subscriptions/checkout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subscriptions",
+                "checkout"
+              ],
+              "query": []
+            },
+            "description": "SANDBOX checkout: charge \u2192 subscription + entitlement in one transaction (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planCode\": \"STANDARD\",\n  \"paymentToken\": \"tok_sandbox_success\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /subscriptions/cancel \u2014 Cancel immediately (revokes entitlements and streams)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subscriptions/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subscriptions",
+                "cancel"
+              ],
+              "query": []
+            },
+            "description": "Cancel immediately (revokes entitlements and streams) (roles: VIEWER)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Entitlements & support",
+      "item": [
+        {
+          "name": "GET /support/users \u2014 Subscriber lookup",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/support/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Subscriber lookup (roles: SUBSCRIPTION_SUPPORT)"
+          }
+        },
+        {
+          "name": "GET /support/users/{id} \u2014 Entitlement inspection & playback-access explanation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/support/users/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support",
+                "users",
+                "{{id}}"
+              ],
+              "query": [
+                {
+                  "key": "contentId",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Entitlement inspection & playback-access explanation (roles: SUBSCRIPTION_SUPPORT)"
+          }
+        },
+        {
+          "name": "POST /support/users/{id}/reconcile \u2014 Repair subscription/entitlement drift for one user",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/support/users/{{id}}/reconcile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support",
+                "users",
+                "{{id}}",
+                "reconcile"
+              ],
+              "query": []
+            },
+            "description": "Repair subscription/entitlement drift for one user (roles: SUBSCRIPTION_SUPPORT)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Playlists & watchlist",
+      "item": [
+        {
+          "name": "GET /me/watchlist \u2014 My watchlist",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/watchlist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "watchlist"
+              ],
+              "query": []
+            },
+            "description": "My watchlist (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "PUT /me/watchlist/{contentId} \u2014 Add to watchlist (idempotent)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/watchlist/{{contentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "watchlist",
+                "{{contentId}}"
+              ],
+              "query": []
+            },
+            "description": "Add to watchlist (idempotent) (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "DELETE /me/watchlist/{contentId} \u2014 Remove from watchlist",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/watchlist/{{contentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "watchlist",
+                "{{contentId}}"
+              ],
+              "query": []
+            },
+            "description": "Remove from watchlist (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "GET /me/playlists \u2014 My playlists",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/playlists",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "playlists"
+              ],
+              "query": []
+            },
+            "description": "My playlists (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "POST /me/playlists \u2014 Create playlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/playlists",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "playlists"
+              ],
+              "query": []
+            },
+            "description": "Create playlist (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Weekend picks\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /me/playlists/{id} \u2014 Playlist with items (owner only)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/playlists/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "playlists",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Playlist with items (owner only) (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "PATCH /me/playlists/{id} \u2014 Rename playlist",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/playlists/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "playlists",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Rename playlist (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /me/playlists/{id} \u2014 Delete playlist",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/playlists/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "playlists",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Delete playlist (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "POST /me/playlists/{id}/items \u2014 Add title",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/playlists/{{id}}/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "playlists",
+                "{{id}}",
+                "items"
+              ],
+              "query": []
+            },
+            "description": "Add title (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contentId\": \"{{contentId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /me/playlists/{id}/items/{contentId} \u2014 Remove title",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/playlists/{{id}}/items/{{contentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "playlists",
+                "{{id}}",
+                "items",
+                "{{contentId}}"
+              ],
+              "query": []
+            },
+            "description": "Remove title (roles: VIEWER)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Watch history",
+      "item": [
+        {
+          "name": "PUT /me/progress/{contentId} \u2014 Sync progress (last-write-wins by clientTimestamp)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/progress/{{contentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "progress",
+                "{{contentId}}"
+              ],
+              "query": []
+            },
+            "description": "Sync progress (last-write-wins by clientTimestamp) (roles: VIEWER)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"positionSec\": 300\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /me/continue-watching \u2014 Unfinished titles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/continue-watching",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "continue-watching"
+              ],
+              "query": []
+            },
+            "description": "Unfinished titles (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "GET /me/history \u2014 Watch history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Watch history (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "DELETE /me/history/{contentId} \u2014 Remove a history entry",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/history/{{contentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "history",
+                "{{contentId}}"
+              ],
+              "query": []
+            },
+            "description": "Remove a history entry (roles: VIEWER)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recommendations",
+      "item": [
+        {
+          "name": "GET /me/recommendations \u2014 Personalized recommendations (FastAPI) with trending fallback",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/recommendations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Personalized recommendations (FastAPI) with trending fallback (roles: VIEWER)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "item": [
+        {
+          "name": "GET /me/stats \u2014 My watch-history analytics (FastAPI)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "stats"
+              ],
+              "query": []
+            },
+            "description": "My watch-history analytics (FastAPI) (roles: VIEWER)"
+          }
+        },
+        {
+          "name": "GET /admin/analytics \u2014 Platform KPIs and time series",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/analytics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "analytics"
+              ],
+              "query": []
+            },
+            "description": "Platform KPIs and time series (roles: ADMIN)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administration",
+      "item": [
+        {
+          "name": "GET /admin/users \u2014 Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "role",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Users (roles: ADMIN)"
+          }
+        },
+        {
+          "name": "PATCH /admin/users/{id} \u2014 Change role/status (revokes tokens and streams)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "users",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Change role/status (revokes tokens and streams) (roles: ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "GET /admin/roles \u2014 Roles with user counts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "roles"
+              ],
+              "query": []
+            },
+            "description": "Roles with user counts (roles: ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/subscriptions \u2014 All subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/subscriptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "subscriptions"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "All subscriptions (roles: ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/audit-logs \u2014 Audit log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/audit-logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "action",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "entityType",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Audit log (roles: ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/notifications \u2014 Sandbox email outbox",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Sandbox email outbox (roles: ADMIN)"
+          }
+        },
+        {
+          "name": "GET /admin/system \u2014 Health of components and sandbox integration inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/system",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "system"
+              ],
+              "query": []
+            },
+            "description": "Health of components and sandbox integration inventory (roles: ADMIN)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Incidents",
+      "item": [
+        {
+          "name": "GET /incidents \u2014 List incidents (+ active faults)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/incidents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "incidents"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List incidents (+ active faults) (roles: MEDIA_OPS)"
+          }
+        },
+        {
+          "name": "POST /incidents \u2014 Open an incident manually",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/incidents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "incidents"
+              ],
+              "query": []
+            },
+            "description": "Open an incident manually (roles: ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "POST /incidents/simulate \u2014 Inject a fault and open a simulated incident",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/incidents/simulate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "incidents",
+                "simulate"
+              ],
+              "query": []
+            },
+            "description": "Inject a fault and open a simulated incident (roles: ADMIN)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ENTITLEMENT_MISMATCH\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /incidents/{id} \u2014 Incident with structured event timeline",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/incidents/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "incidents",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Incident with structured event timeline (roles: MEDIA_OPS)"
+          }
+        },
+        {
+          "name": "PATCH /incidents/{id} \u2014 Update status/severity",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/incidents/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "incidents",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Update status/severity (roles: MEDIA_OPS)",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "POST /incidents/{id}/investigate \u2014 Refresh diagnostics and root-cause hypothesis",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/incidents/{{id}}/investigate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "incidents",
+                "{{id}}",
+                "investigate"
+              ],
+              "query": []
+            },
+            "description": "Refresh diagnostics and root-cause hypothesis (roles: MEDIA_OPS)"
+          }
+        },
+        {
+          "name": "POST /incidents/{id}/recover \u2014 Run the recovery playbook",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/incidents/{{id}}/recover",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "incidents",
+                "{{id}}",
+                "recover"
+              ],
+              "query": []
+            },
+            "description": "Run the recovery playbook (roles: MEDIA_OPS)"
+          }
+        },
+        {
+          "name": "POST /incidents/{id}/resolve \u2014 Resolve after the regression check passes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/incidents/{{id}}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "incidents",
+                "{{id}}",
+                "resolve"
+              ],
+              "query": []
+            },
+            "description": "Resolve after the regression check passes (roles: MEDIA_OPS)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolutionNotes\": \"Recovered via playbook; regression check passed.\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

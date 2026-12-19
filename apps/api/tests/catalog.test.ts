@@ -65,6 +65,8 @@ describe("content editor publishing workflow", () => {
   it("validates content input and protects genres in use", async () => {
     const t = await login("editor@streamsphere.test");
     expect((await api().post("/api/v1/studio/content").set(auth(t)).send({ title: "", type: "BOOK" })).status).toBe(400);
+    const xss = await api().post("/api/v1/studio/content").set(auth(t)).send({ title: "XSS", type: "MOVIE", synopsis: "Poster URL tries a javascript: scheme.", releaseYear: 2026, durationSec: 600, posterUrl: "javascript:alert(1)" });
+    expect(xss.status).toBe(400); // only https:// or site-relative image URLs are accepted
     const g = await prisma.genre.findFirstOrThrow({ where: { slug: "drama" } });
     expect((await api().delete(`/api/v1/studio/genres/${g.id}`).set(auth(t))).body.error.code).toBe("GENRE_IN_USE");
   });

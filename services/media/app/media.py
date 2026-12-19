@@ -92,14 +92,14 @@ def extract_metadata(url: str) -> MediaMetadata:
 def thumbnail(url: str, duration: float | None) -> str | None:
     if not FFMPEG:
         return None
-    at = min(5.0, (duration or 3) / 3)
-    proc = subprocess.run(
-        [FFMPEG, "-v", "error", "-ss", f"{at:.2f}", "-i", url, "-frames:v", "1", "-vf", "scale=640:-2", "-f", "image2", "-c:v", "mjpeg", "pipe:1"],
-        capture_output=True, timeout=60,
-    )
-    if proc.returncode != 0 or not proc.stdout:
-        raise MediaError("thumbnail generation failed")
-    return base64.b64encode(proc.stdout).decode()
+    at = f"{min(5.0, (duration or 3) / 3):.2f}"
+    out = ["-frames:v", "1", "-vf", "scale=640:-2", "-f", "image2", "-c:v", "mjpeg", "pipe:1"]
+    # Fast input seek first; if the source is not seekable (e.g. no HTTP Range), decode up to the frame instead.
+    for args in ([FFMPEG, "-v", "error", "-ss", at, "-i", url, *out], [FFMPEG, "-v", "error", "-i", url, "-ss", at, *out]):
+        proc = subprocess.run(args, capture_output=True, timeout=60)
+        if proc.returncode == 0 and proc.stdout:
+            return base64.b64encode(proc.stdout).decode()
+    raise MediaError("thumbnail generation failed")
 
 
 def transcode_360p(url: str, job_id: str) -> Rendition | None:

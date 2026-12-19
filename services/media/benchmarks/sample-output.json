@@ -1,0 +1,111 @@
+{
+  "h264_360p_5s.mp4": {
+    "job_id": "bench-h264_360p_5s_mp4-2",
+    "status": "SUCCEEDED",
+    "valid": true,
+    "errors": [],
+    "metadata": {
+      "duration_sec": 5.0,
+      "width": 640,
+      "height": 360,
+      "codec": "h264",
+      "format": "mov,mp4,m4a,3gp,3g2,mj2",
+      "size_bytes": 507184,
+      "bitrate_kbps": 811
+    },
+    "thumbnail_b64": "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYw\u2026",
+    "renditions": [
+      {
+        "label": "360p-source",
+        "width": 640,
+        "height": 360,
+        "bitrate_kbps": 811,
+        "download_path": null
+      }
+    ],
+    "engine": "ffmpeg",
+    "elapsed_ms": 103
+  },
+  "h264_720p_10s.mp4": {
+    "job_id": "bench-h264_720p_10s_mp4-2",
+    "status": "SUCCEEDED",
+    "valid": true,
+    "errors": [],
+    "metadata": {
+      "duration_sec": 10.0,
+      "width": 1280,
+      "height": 720,
+      "codec": "h264",
+      "format": "mov,mp4,m4a,3gp,3g2,mj2",
+      "size_bytes": 3255587,
+      "bitrate_kbps": 2604
+    },
+    "thumbnail_b64": "/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYw\u2026",
+    "renditions": [
+      {
+        "label": "360p",
+        "width": 640,
+        "height": 360,
+        "bitrate_kbps": 800,
+        "download_path": "/v1/outputs/bench-h264_720p_10s_mp4-2_360p.mp4"
+      },
+      {
+        "label": "720p-source",
+        "width": 1280,
+        "height": 720,
+        "bitrate_kbps": 2604,
+        "download_path": null
+      }
+    ],
+    "engine": "ffmpeg",
+    "elapsed_ms": 1054
+  },
+  "vp9_480p_4s.webm": {
+    "job_id": "bench-vp9_480p_4s_webm-2",
+    "status": "SUCCEEDED",
+    "valid": true,
+    "errors": [],
+    "metadata": {
+      "duration_sec": 4.008,
+      "width": 854,
+      "height": 480,
+      "codec": "vp9",
+      "format": "matroska,webm",
+      "size_bytes": 1120623,
+      "bitrate_kbps": 2236
+    },
+    "thumbnail_b64": "/9j/4AAQSkZJRgABAgAFAQUAAAD//gAQTGF2YzYw\u2026",
+    "renditions": [
+      {
+        "label": "480p-source",
+        "width": 854,
+        "height": 480,
+        "bitrate_kbps": 2236,
+        "download_path": null
+      }
+    ],
+    "engine": "ffmpeg",
+    "elapsed_ms": 173
+  },
+  "corrupt.mp4": {
+    "job_id": "bench-corrupt_mp4-2",
+    "status": "FAILED",
+    "valid": false,
+    "errors": [
+      "ffprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x557656a0c6c0] moov atom not found\nhttp://127.0.0.1:41721/corrupt.mp4: Invalid data found when processing input"
+    ],
+    "metadata": {
+      "duration_sec": null,
+      "width": null,
+      "height": null,
+      "codec": null,
+      "format": null,
+      "size_bytes": null,
+      "bitrate_kbps": null
+    },
+    "thumbnail_b64": null,
+    "renditions": [],
+    "engine": "ffmpeg",
+    "elapsed_ms": 48
+  }
+}

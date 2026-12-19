@@ -4,7 +4,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import pinoHttp from "pino-http";
 import swaggerUi from "swagger-ui-express";
 import YAML from "yaml";
