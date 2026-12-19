@@ -51,7 +51,7 @@ export async function rotateRefresh(raw: string) {
 }
 
 export const authRouter = Router();
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.NODE_ENV === "test" ? 10_000 : 30, standardHeaders: true, legacyHeaders: false,
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.NODE_ENV === "test" ? 10_000 : config.AUTH_RATE_LIMIT, standardHeaders: true, legacyHeaders: false,
   message: { success: false, error: { code: "RATE_LIMITED", message: "Too many attempts, try again later" } } });
 
 authRouter.post("/register", limiter, h(async (req, res) => {

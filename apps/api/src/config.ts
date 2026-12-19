@@ -24,6 +24,7 @@ const schema = z.object({
   RUN_WORKER_IN_PROCESS: z.string().default("auto"), // auto | true | false
   SEED_ON_START: z.string().default("false"),
   LOG_LEVEL: z.string().default("info"),
+  AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(30), // login/register attempts per IP per 15 min
 });
 
 const parsed = schema.safeParse(process.env);

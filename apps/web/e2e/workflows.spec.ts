@@ -17,7 +17,8 @@ test("Workflow A/F: viewer browses, plays with entitlement check, progress is sa
   const video = page.locator("video");
   await expect(video).toHaveAttribute("src", /\/api\/v1\/stream\/.+sig=/);
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState), { timeout: 20_000 }).toBeGreaterThan(0);
-  await video.evaluate((v: HTMLVideoElement) => { v.muted = true; v.currentTime = 7; v.pause(); }); // pause triggers a heartbeat
+  // Autoplay with sound may be blocked: start muted, seek, then pause (pause triggers a heartbeat).
+  await video.evaluate(async (v: HTMLVideoElement) => { v.muted = true; await v.play(); v.currentTime = 7; await new Promise((r) => setTimeout(r, 300)); v.pause(); });
   await page.waitForTimeout(1500);
   const login = await page.request.post("/api/v1/auth/login", { data: { email: "viewer01@streamsphere.test", password: "Demo@12345" } });
   const token = (await login.json()).data.accessToken;

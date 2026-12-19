@@ -96,6 +96,7 @@ jobs:
       PLAYBACK_SIGNING_SECRET: ci-playback-secret-not-for-production
       INTERNAL_SERVICE_TOKEN: ci-internal-token-not-for-production
       SEED_ON_START: "true"
+      AUTH_RATE_LIMIT: "1000" # E2E signs in many times from one IP
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
