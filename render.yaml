@@ -8,7 +8,8 @@ services:
     runtime: node
     plan: free
     region: singapore
-    buildCommand: npm ci && npm run db:generate --workspace apps/api && npm run build --workspace apps/api
+    # NODE_ENV=production (below) also applies at build time and makes npm ci skip devDependencies (tsc, @types, prisma CLI).
+    buildCommand: npm ci --include=dev && npm run db:generate --workspace apps/api && npm run build --workspace apps/api
     startCommand: cd apps/api && node scripts/demo-prepare.mjs && node dist/src/server.js
     healthCheckPath: /health
     envVars:
