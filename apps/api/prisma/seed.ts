@@ -1,5 +1,8 @@
 /* Deterministic synthetic seed. `npm run db:seed` resets and reseeds; ensureSeeded() seeds only an empty DB. */
+import fs from "node:fs";
+import path from "node:path";
 import bcrypt from "bcryptjs";
+import { storage } from "../src/integrations/storage";
 import { prisma } from "../src/db";
 import { DEMO_PASSWORD, DOCUMENTARIES, GENRES, MOVIES, PLANS, ROLE_DEFS, SAMPLE_VIDEOS, SERIES, STAFF, VIEWERS } from "./seed-data";
 
@@ -41,6 +44,12 @@ export async function seed() {
   for (const p of PLANS) plans.push(await prisma.plan.create({ data: p }));
   const plan = (code: string) => plans.find((p) => p.code === code)!;
 
+  // Every title streams a bundled local clip (no third-party origin needed in free demo mode);
+  // sourceUrl keeps the public sample for media-processing demos.
+  const demoClip = ["../assets/demo-sample.mp4", "../../assets/demo-sample.mp4"].map((p) => path.join(__dirname, p)).find((p) => fs.existsSync(p));
+  if (!demoClip) throw new Error("apps/api/assets/demo-sample.mp4 is missing");
+  const clip = await storage.put(fs.readFileSync(demoClip), ".mp4", "samples");
+
   // Catalogue
   const all = [...MOVIES.map((m) => ["MOVIE", m] as const), ...SERIES.map((m) => ["SERIES", m] as const), ...DOCUMENTARIES.map((m) => ["DOCUMENTARY", m] as const)];
   const contents: Awaited<ReturnType<typeof prisma.content.create>>[] = [];
@@ -59,13 +68,13 @@ export async function seed() {
           { key: "director", value: director }, { key: "language", value: i % 6 === 4 ? "Hindi" : "English" },
           { key: "cast", value: `${pick(["Ana", "Raj", "Tom", "Mei", "Zara"])} ${pick(["Hart", "Singh", "Lee", "Moreau", "Okoye"])}, ${pick(["Leo", "Ivy", "Sam", "Noor"])} ${pick(["Grey", "Das", "Park", "Silva"])}` },
           { key: "studio", value: pick(["Northlight Pictures", "Blue Lantern Studios", "Meridian Films", "Kite & Compass"]) },
-          { key: "sampleMediaNotice", value: "Playback uses a public open-movie sample clip, not this fictional title." },
+          { key: "sampleMediaNotice", value: "Playback uses a bundled synthetic demo clip, not this fictional title." },
         ] },
       },
     });
-    // Each title is backed by a READY asset that points at a public sample video (sandbox media).
+    // Each title is backed by a READY asset: bundled local clip for playback, public sample URL for processing demos.
     const asset = await prisma.mediaAsset.create({
-      data: { contentId: c.id, sourceUrl: video.url, mimeType: "video/mp4", status: "READY", isPrimary: true, durationSec: video.duration, width: 1280, height: 720, codec: "h264",
+      data: { contentId: c.id, sourceUrl: video.url, storageKey: clip.key, sizeBytes: clip.size, checksum: clip.checksum, mimeType: "video/mp4", status: "READY", isPrimary: true, durationSec: 20, width: 640, height: 360, codec: "h264",
         renditions: { create: [{ label: "720p", width: 1280, height: 720, bitrateKbps: 2500, status: "REFERENCE" }, { label: "360p", width: 640, height: 360, bitrateKbps: 800, status: "REFERENCE" }] } },
     });
     await prisma.processingJob.create({ data: { assetId: asset.id, idempotencyKey: `seed:${asset.id}`, status: "SUCCEEDED", attempts: 1, startedAt: new Date(now - 3 * DAY), finishedAt: new Date(now - 3 * DAY + 42_000), result: JSON.stringify({ engine: "seed", renditions: ["720p", "360p"] }) } });

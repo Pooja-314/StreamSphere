@@ -1,6 +1,7 @@
 import { Readable } from "node:stream";
 import { Router, type Response } from "express";
 import { prisma } from "../db";
+import { logger } from "../logger";
 import { AppError, notFound } from "../http/errors";
 import { h } from "../http/middleware";
 import { cdn } from "../integrations/signer";
@@ -23,6 +24,7 @@ async function sendLocal(key: string, rangeHeader: string | undefined, res: Resp
   res.setHeader("accept-ranges", "bytes");
   res.setHeader("content-type", mime);
   res.setHeader("cache-control", "private, no-store");
+  if (res.req.method === "HEAD") return res.status(range ? 206 : 200).setHeader("content-length", range ? range.end - range.start + 1 : size).end();
   if (range) {
     res.status(206).setHeader("content-range", `bytes ${range.start}-${range.end}/${size}`);
     res.setHeader("content-length", range.end - range.start + 1);
@@ -55,14 +57,27 @@ streamRouter.get("/stream/:sid", h(async (req, res) => {
   if (localKey) return sendLocal(localKey, req.header("range"), res, asset.mimeType);
   if (faults.storageOutage) throw new AppError(503, "STORAGE_UNAVAILABLE", "Media storage is unavailable");
   // Public sandbox sample: proxied (not redirected) so the origin keeps enforcing authorisation per request.
-  const upstream = await fetch(asset.sourceUrl!, { headers: req.header("range") ? { range: req.header("range")! } : {}, signal: AbortSignal.timeout(15000) }).catch(() => null);
-  if (!upstream || !upstream.ok || !upstream.body) throw new AppError(502, "UPSTREAM_MEDIA_ERROR", "Sample media origin is unavailable");
+  const origin = new URL(asset.sourceUrl!);
+  let upstream: globalThis.Response;
+  try {
+    upstream = await fetch(origin, { method: req.method === "HEAD" ? "HEAD" : "GET", headers: req.header("range") ? { range: req.header("range")! } : {}, signal: AbortSignal.timeout(15000) });
+  } catch (err) {
+    logger.warn({ requestId: req.id, assetId: asset.id, originHost: origin.host, err: (err as Error).name }, "sample media origin unreachable");
+    throw new AppError(502, "UPSTREAM_MEDIA_ERROR", "Sample media origin is unreachable");
+  }
+  if (!upstream.ok) {
+    // Path only: never log query strings (may carry tokens) or our own signed stream URL.
+    logger.warn({ requestId: req.id, assetId: asset.id, originHost: origin.host, originPath: origin.pathname, upstreamStatus: upstream.status }, "sample media origin rejected request");
+    if (upstream.status === 416) return res.status(416).setHeader("content-range", upstream.headers.get("content-range") ?? "").end();
+    throw new AppError(502, "UPSTREAM_MEDIA_ERROR", `Sample media origin returned ${upstream.status}`);
+  }
   res.status(upstream.status);
   for (const hd of ["content-type", "content-length", "content-range", "accept-ranges"]) {
     const v = upstream.headers.get(hd);
     if (v) res.setHeader(hd, v);
   }
   res.setHeader("cache-control", "private, no-store");
+  if (!upstream.body || req.method === "HEAD") return res.end();
   Readable.fromWeb(upstream.body as import("node:stream/web").ReadableStream).pipe(res);
 }));
 
