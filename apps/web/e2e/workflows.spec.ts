@@ -83,3 +83,16 @@ test("Workflow I: admin simulates, recovers and resolves an incident", async ({ 
   await page.getByRole("button", { name: "Verify & resolve" }).click();
   await expect(page.getByText("Regression check passed — incident resolved.")).toBeVisible();
 });
+
+test("Proxy: /api via the web origin matches the API directly (GET) and carries auth cookies (POST)", async ({ page, request }) => {
+  const api = process.env.E2E_API_URL ?? "http://localhost:4000";
+  const viaWeb = await request.get("/api/v1/plans");
+  const direct = await request.get(`${api}/api/v1/plans`);
+  expect(viaWeb.status()).toBe(200);
+  expect(await viaWeb.json()).toEqual(await direct.json());
+  const login = await page.request.post("/api/v1/auth/login", { data: { email: "viewer01@streamsphere.test", password: "Demo@12345" } });
+  expect(login.status()).toBe(200);
+  expect((await login.json()).data.user.email).toBe("viewer01@streamsphere.test");
+  expect(login.headers()["set-cookie"]).toMatch(/ss_refresh=.*HttpOnly/i);
+  expect((await page.request.post("/api/v1/auth/refresh")).status()).toBe(200); // cookie sent back through the proxy
+});

@@ -1,7 +1,8 @@
 # Render Blueprint — zero-cost demo deployment (3 Free web services, no database add-ons, no Redis add-on).
 # Free web services: 512 MB RAM, spin down after 15 idle minutes, ephemeral filesystem, 750 instance-hours/workspace/month.
 # The API therefore runs in SQLite DEMO MODE with an in-process job runner and reseeds itself after every restart.
-# Replace the onrender.com hostnames below with the names Render assigns if they differ.
+# Service URLs are set in the dashboard (sync: false): Render appends a suffix (e.g. streamsphere-api-mvel)
+# when a name is taken, so guessed hostnames would point at someone else's app.
 services:
   - type: web
     name: streamsphere-api
@@ -22,10 +23,10 @@ services:
       - { key: JWT_REFRESH_SECRET, generateValue: true }
       - { key: PLAYBACK_SIGNING_SECRET, generateValue: true }
       - { key: INTERNAL_SERVICE_TOKEN, sync: false }           # set the same value on streamsphere-media
-      - { key: PUBLIC_API_URL, value: "https://streamsphere-api.onrender.com" }
-      - { key: API_INTERNAL_URL, value: "https://streamsphere-api.onrender.com" }
-      - { key: MEDIA_SERVICE_URL, value: "https://streamsphere-media.onrender.com" }
-      - { key: CORS_ORIGINS, value: "https://streamsphere-web.onrender.com" }
+      - { key: PUBLIC_API_URL, sync: false }
+      - { key: API_INTERNAL_URL, sync: false }
+      - { key: MEDIA_SERVICE_URL, sync: false }
+      - { key: CORS_ORIGINS, sync: false }
       - { key: STORAGE_DIR, value: "./storage" }
       - { key: MAX_UPLOAD_MB, value: "50" }
       - { key: MEDIA_SERVICE_TIMEOUT_MS, value: "60000" }
@@ -52,5 +53,5 @@ services:
     startCommand: npm run start --workspace apps/web -- -p $PORT
     envVars:
       - { key: NODE_VERSION, value: "22" }
-      - { key: API_ORIGIN, value: "https://streamsphere-api.onrender.com" }  # baked into the /api proxy at build time
+      - { key: API_ORIGIN, sync: false }  # https://<api host>; baked into the /api proxy at build time — redeploy web after changing
       - { key: NEXT_TELEMETRY_DISABLED, value: "1" }
