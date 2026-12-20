@@ -60,7 +60,7 @@ export async function processJob(jobId: string): Promise<"done" | "skipped"> {
   try {
     if (options.simulateFailure || faults.transcodeFailure) throw new AppError(502, "TRANSCODE_FAILED", "Transcoder returned exit code 1 (simulated fault)");
     const r = await callMediaService<MediaResult>("/v1/process", {
-      job_id: job.id,
+      job_id: `${job.id}-a${job.attempts}`, // one media-service job per attempt: duplicates replay, retries re-run
       source_url: sourceUrlFor(job.asset),
       mime_type: job.asset.mimeType,
       transcode: !!options.transcode,

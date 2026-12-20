@@ -36,7 +36,9 @@ log.setLevel(logging.INFO)
 
 app = FastAPI(title="StreamSphere Media Service", version="1.0.0", description="Metadata extraction, validation, thumbnails, transcoding and recommendations.")
 
-_jobs: dict[str, ProcessResult | str] = {}  # job_id -> result | "RUNNING"
+# job_id -> {"req", "result" (None while running), "done" Event, "attempts"}. Terminal results (SUCCEEDED or FAILED)
+# are cached and replayed byte-for-byte; a FAILED job re-runs only through the explicit retry endpoint.
+_jobs: dict[str, dict] = {}
 _lock = threading.Lock()
 
 
@@ -60,15 +62,7 @@ def health():
     return {"status": "ok", "ffmpeg": bool(media.FFMPEG), "ffprobe": bool(media.FFPROBE), "jobs_cached": len(_jobs)}
 
 
-@app.post("/v1/process", response_model=ProcessResult, dependencies=[Depends(require_token)])
-def process(req: ProcessRequest):
-    with _lock:
-        prev = _jobs.get(req.job_id)
-        if isinstance(prev, ProcessResult) and prev.status == "SUCCEEDED":
-            return prev  # idempotent replay of a finished job
-        if prev == "RUNNING":
-            raise HTTPException(status_code=409, detail="job already running")
-        _jobs[req.job_id] = "RUNNING"
+def _execute(req: ProcessRequest, attempt: int) -> ProcessResult:
     t0 = time.perf_counter()
     engine = "ffmpeg" if media.FFMPEG and media.FFPROBE else "validation-only (ffmpeg not installed)"
     url = str(req.source_url)
@@ -90,24 +84,69 @@ def process(req: ProcessRequest):
             result = ProcessResult(job_id=req.job_id, status="SUCCEEDED", valid=True, metadata=meta, thumbnail_b64=thumb, renditions=renditions, engine=engine)
     except media.MediaError as e:
         result = ProcessResult(job_id=req.job_id, status="FAILED", valid=False, errors=[str(e)], engine=engine)
+    result.attempt = attempt
+    result.elapsed_ms = int((time.perf_counter() - t0) * 1000)
+    return result
+
+
+def _run(job_id: str) -> ProcessResult:
+    """Executes the current attempt of a job and caches its terminal result."""
+    entry = _jobs[job_id]
+    try:
+        result = _execute(entry["req"], entry["attempts"])
     except Exception:
         with _lock:
-            _jobs.pop(req.job_id, None)  # unexpected crash: allow a clean retry
-        log.exception("processing crashed", extra={"extra_fields": {"job_id": req.job_id}})
+            _jobs.pop(job_id, None)  # unexpected crash: nothing cached, a clean resubmission is allowed
+        entry["done"].set()
+        log.exception("processing crashed", extra={"extra_fields": {"job_id": job_id}})
         raise HTTPException(status_code=500, detail="processing crashed")
-    result.elapsed_ms = int((time.perf_counter() - t0) * 1000)
-    with _lock:
-        _jobs[req.job_id] = result
-    log.info("job finished", extra={"extra_fields": {"job_id": req.job_id, "status": result.status, "ms": result.elapsed_ms}})
+    entry["result"] = result
+    entry["done"].set()
+    log.info("job finished", extra={"extra_fields": {"job_id": job_id, "status": result.status, "attempt": result.attempt, "ms": result.elapsed_ms}})
     return result
+
+
+def _wait(entry: dict) -> ProcessResult:
+    """Concurrent duplicate: wait for the in-flight attempt and return its exact result."""
+    entry["done"].wait(timeout=900)
+    if entry["result"] is None:
+        raise HTTPException(status_code=503, detail="original request did not complete; resubmit the job")
+    return entry["result"]
+
+
+@app.post("/v1/process", response_model=ProcessResult, dependencies=[Depends(require_token)])
+def process(req: ProcessRequest):
+    with _lock:
+        entry = _jobs.get(req.job_id)
+        if entry is None:
+            entry = _jobs[req.job_id] = {"req": req, "result": None, "done": threading.Event(), "attempts": 1}
+            owner = True
+        else:
+            owner = False
+    return _run(req.job_id) if owner else _wait(entry)
+
+
+@app.post("/v1/jobs/{job_id}/retry", response_model=ProcessResult, dependencies=[Depends(require_token)])
+def retry(job_id: str):
+    """Explicit retry of a FAILED job: re-executes with the original request and increments the attempt counter."""
+    with _lock:
+        entry = _jobs.get(job_id)
+        if entry is None:
+            raise HTTPException(status_code=404, detail="unknown job")
+        if entry["result"] is None:
+            raise HTTPException(status_code=409, detail="job is running")
+        if entry["result"].status != "FAILED":
+            raise HTTPException(status_code=409, detail="only FAILED jobs can be retried")
+        entry.update(result=None, done=threading.Event(), attempts=entry["attempts"] + 1)
+    return _run(job_id)
 
 
 @app.get("/v1/jobs/{job_id}", dependencies=[Depends(require_token)])
 def job_status(job_id: str):
-    j = _jobs.get(job_id)
-    if j is None:
+    entry = _jobs.get(job_id)
+    if entry is None:
         raise HTTPException(status_code=404, detail="unknown job")
-    return {"job_id": job_id, "status": j if isinstance(j, str) else j.status}
+    return {"job_id": job_id, "status": entry["result"].status if entry["result"] else "RUNNING", "attempts": entry["attempts"]}
 
 
 @app.get("/v1/outputs/{name}", dependencies=[Depends(require_token)])

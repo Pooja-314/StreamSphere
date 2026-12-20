@@ -24,7 +24,8 @@
       }
     ],
     "engine": "ffmpeg",
-    "elapsed_ms": 156
+    "attempt": 1,
+    "elapsed_ms": 170
   },
   "h264_720p_10s.mp4": {
     "job_id": "bench-h264_720p_10s_mp4-2",
@@ -58,7 +59,8 @@
       }
     ],
     "engine": "ffmpeg",
-    "elapsed_ms": 1439
+    "attempt": 1,
+    "elapsed_ms": 1284
   },
   "vp9_480p_4s.webm": {
     "job_id": "bench-vp9_480p_4s_webm-2",
@@ -85,14 +87,15 @@
       }
     ],
     "engine": "ffmpeg",
-    "elapsed_ms": 253
+    "attempt": 1,
+    "elapsed_ms": 274
   },
   "corrupt.mp4": {
     "job_id": "bench-corrupt_mp4-2",
     "status": "FAILED",
     "valid": false,
     "errors": [
-      "ffprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x563eb77ab6c0] moov atom not found\nhttp://127.0.0.1:35105/corrupt.mp4: Invalid data found when processing input"
+      "ffprobe failed: [mov,mp4,m4a,3gp,3g2,mj2 @ 0x5586040fb6c0] moov atom not found\nhttp://127.0.0.1:46703/corrupt.mp4: Invalid data found when processing input"
     ],
     "metadata": {
       "duration_sec": null,
@@ -106,6 +109,7 @@
     "thumbnail_b64": null,
     "renditions": [],
     "engine": "ffmpeg",
-    "elapsed_ms": 53
+    "attempt": 1,
+    "elapsed_ms": 100
   }
 }

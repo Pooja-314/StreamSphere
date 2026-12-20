@@ -39,6 +39,7 @@ class ProcessResult(BaseModel):
     thumbnail_b64: Optional[str] = None
     renditions: list[Rendition] = []
     engine: str
+    attempt: int = 1
     elapsed_ms: int = 0
 
 

@@ -1,5 +1,7 @@
 import base64
 import shutil
+import subprocess
+import time
 
 import pytest
 
@@ -61,10 +63,71 @@ def test_mime_mismatch_detected(client, media_server):
     assert body["valid"] is False and "declared video/webm" in body["errors"][0]
 
 
-def test_failed_job_can_be_retried(client, media_server):
+def test_duplicate_failed_job_returns_cached_failure(client, media_server, monkeypatch):
+    from app import media
+    calls = []
+    real = media.validate
+    monkeypatch.setattr(media, "validate", lambda *a: calls.append(1) or real(*a))
+    payload = {"job_id": "job-fail-dup", "source_url": f"{media_server}/not-a-video.mp4"}
+    first = client.post("/v1/process", json=payload).json()
+    second = client.post("/v1/process", json=payload).json()
+    assert first["status"] == "FAILED" and first == second  # identical, elapsed_ms included
+    assert len(calls) == 1  # not executed again
+
+
+def test_concurrent_duplicates_execute_once(client, media_server, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from app import media
+    calls = []
+    real = media.validate
+    def slow(*a):
+        calls.append(1)
+        time.sleep(0.3)
+        return real(*a)
+    monkeypatch.setattr(media, "validate", slow)
+    payload = {"job_id": "job-concurrent", "source_url": f"{media_server}/not-a-video.mp4"}
+    with ThreadPoolExecutor(4) as ex:
+        results = [f.result().json() for f in [ex.submit(client.post, "/v1/process", json=payload) for _ in range(4)]]
+    assert len(calls) == 1
+    assert all(r == results[0] for r in results)
+
+
+def test_explicit_retry_reexecutes_and_tracks_attempts(client, media_server):
     payload = {"job_id": "job-retry", "source_url": f"{media_server}/not-a-video.mp4"}
-    assert client.post("/v1/process", json=payload).json()["status"] == "FAILED"
-    assert client.post("/v1/process", json=payload).json()["status"] == "FAILED"  # re-executed, not stuck
+    first = client.post("/v1/process", json=payload).json()
+    assert first["status"] == "FAILED" and first["attempt"] == 1
+    retried = client.post("/v1/jobs/job-retry/retry").json()
+    assert retried["status"] == "FAILED" and retried["attempt"] == 2
+    assert client.get("/v1/jobs/job-retry").json()["attempts"] == 2
+    assert client.post("/v1/process", json=payload).json() == retried  # duplicates now replay the latest attempt
+    assert client.post("/v1/jobs/unknown-job/retry").status_code == 404
+
+
+@needs_ffmpeg
+def test_retry_refused_for_succeeded_job(client, media_server):
+    client.post("/v1/process", json={"job_id": "job-ok-retry", "source_url": f"{media_server}/clip.mp4"})
+    assert client.post("/v1/jobs/job-ok-retry/retry").status_code == 409
+
+
+@needs_ffmpeg
+def test_thumbnail_is_a_complete_jpeg_from_limited_range_h264(media_server):
+    # Regression for EINVAL (-22) from the MJPEG encoder on FFmpeg 7+/8: the fixture is yuv420p (limited range).
+    from app import media
+    data = base64.b64decode(media.thumbnail(f"{media_server}/clip.mp4", 4.0))
+    assert media.is_jpeg(data)
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height", "-of", "csv=p=0", "-"], input=data, capture_output=True)
+    assert probe.stdout.decode().strip() == "mjpeg,640,480"
+
+
+def test_thumbnail_failure_message_is_deterministic(media_server):
+    from app import media
+    msgs = set()
+    for _ in range(2):
+        try:
+            media.thumbnail(f"{media_server}/not-a-video.mp4", 4.0)
+        except media.MediaError as e:
+            msgs.add(str(e))
+    assert len(msgs) == 1 and "0x" not in msgs.pop()
 
 
 def test_output_path_traversal_blocked(client):

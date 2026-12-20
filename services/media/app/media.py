@@ -1,5 +1,6 @@
 """Media validation, metadata extraction, thumbnails and transcoding (FFmpeg when installed)."""
 import base64
+import re
 import json
 import os
 import shutil
@@ -90,19 +91,33 @@ def extract_metadata(url: str) -> MediaMetadata:
 
 
 def thumbnail(url: str, duration: float | None) -> str | None:
+    """Extracts one frame to a temporary .jpg and returns it base64-encoded.
+
+    FFmpeg 7+/8 (ubuntu-26.04 runners) rejects limited-range YUV in the MJPEG encoder with EINVAL (-22).
+    We scale to full range explicitly, map the first video stream, and write a real file via the image2 muxer.
+    """
     if not FFMPEG:
         return None
     at = f"{min(5.0, (duration or 3) / 3):.2f}"
-    # format=yuvj420p: some FFmpeg builds refuse limited-range YUV in the MJPEG encoder; image2pipe needs no filename pattern.
-    out = ["-frames:v", "1", "-vf", "scale=640:-2,format=yuvj420p", "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "3", "pipe:1"]
-    # Fast input seek first; if the source is not seekable (e.g. no HTTP Range), decode up to the frame instead.
-    stderr = b""
-    for args in ([FFMPEG, "-v", "error", "-ss", at, "-i", url, *out], [FFMPEG, "-v", "error", "-i", url, "-ss", at, *out]):
-        proc = subprocess.run(args, capture_output=True, timeout=60)
-        if proc.returncode == 0 and proc.stdout:
-            return base64.b64encode(proc.stdout).decode()
-        stderr = proc.stderr
-    raise MediaError(f"thumbnail generation failed: {stderr.decode(errors='replace').strip()[-200:] or 'no frame produced'}")
+    with tempfile.TemporaryDirectory(dir=WORK_DIR) as tmp:
+        out = Path(tmp) / "thumb.jpg"
+        enc = ["-map", "0:v:0", "-frames:v", "1", "-vf", "scale=640:-2:out_range=full,format=yuvj420p",
+               "-c:v", "mjpeg", "-q:v", "3", "-strict", "unofficial", "-f", "image2", "-update", "1", "-y", str(out)]
+        stderr = ""
+        # Fast input seek first; if the source is not seekable (e.g. no HTTP Range), decode up to the frame instead.
+        for args in ([FFMPEG, "-v", "error", "-ss", at, "-i", url, *enc], [FFMPEG, "-v", "error", "-i", url, "-ss", at, *enc]):
+            proc = subprocess.run(args, capture_output=True, text=True, timeout=60)
+            data = out.read_bytes() if out.is_file() else b""
+            if proc.returncode == 0 and is_jpeg(data):
+                return base64.b64encode(data).decode()
+            stderr = proc.stderr
+    # Strip per-run pointer addresses so identical failures produce identical messages.
+    detail = re.sub(r" @ 0x[0-9a-f]+", "", stderr).strip()[-200:]
+    raise MediaError(f"thumbnail generation failed: {detail or 'no frame produced'}")
+
+
+def is_jpeg(data: bytes) -> bool:
+    return len(data) > 4 and data[:3] == b"\xff\xd8\xff" and data.rstrip(b"\x00")[-2:] == b"\xff\xd9"
 
 
 def transcode_360p(url: str, job_id: str) -> Rendition | None:
