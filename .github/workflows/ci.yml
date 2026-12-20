@@ -142,7 +142,7 @@ jobs:
       - name: pip-audit
         run: pip install pip-audit && pip-audit -r services/media/requirements.txt
       - name: Trivy filesystem scan (vulnerabilities, misconfiguration)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with: { scan-type: fs, scanners: "vuln,misconfig,secret", severity: "HIGH,CRITICAL", exit-code: "1", ignore-unfixed: true }
       - uses: github/codeql-action/init@v3
         with: { languages: "javascript-typescript,python" }
