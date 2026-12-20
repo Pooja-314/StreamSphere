@@ -93,13 +93,16 @@ def thumbnail(url: str, duration: float | None) -> str | None:
     if not FFMPEG:
         return None
     at = f"{min(5.0, (duration or 3) / 3):.2f}"
-    out = ["-frames:v", "1", "-vf", "scale=640:-2", "-f", "image2", "-c:v", "mjpeg", "pipe:1"]
+    # format=yuvj420p: some FFmpeg builds refuse limited-range YUV in the MJPEG encoder; image2pipe needs no filename pattern.
+    out = ["-frames:v", "1", "-vf", "scale=640:-2,format=yuvj420p", "-f", "image2pipe", "-c:v", "mjpeg", "-q:v", "3", "pipe:1"]
     # Fast input seek first; if the source is not seekable (e.g. no HTTP Range), decode up to the frame instead.
+    stderr = b""
     for args in ([FFMPEG, "-v", "error", "-ss", at, "-i", url, *out], [FFMPEG, "-v", "error", "-i", url, "-ss", at, *out]):
         proc = subprocess.run(args, capture_output=True, timeout=60)
         if proc.returncode == 0 and proc.stdout:
             return base64.b64encode(proc.stdout).decode()
-    raise MediaError("thumbnail generation failed")
+        stderr = proc.stderr
+    raise MediaError(f"thumbnail generation failed: {stderr.decode(errors='replace').strip()[-200:] or 'no frame produced'}")
 
 
 def transcode_360p(url: str, job_id: str) -> Rendition | None:
