@@ -107,13 +107,25 @@ jobs:
       - run: npm ci && pip install -r services/media/requirements.txt
       - run: npm run db:generate --workspace apps/api && npm run build --workspace apps/api
       - run: cd apps/api && npx prisma migrate deploy
-      - name: Start media service, API and web
+      - name: Build web
+        run: npm run build --workspace apps/web
+        env: { API_ORIGIN: "http://localhost:4000" }
+      - name: Start media service, API and web, then wait for each in order
         run: |
-          (cd services/media && nohup uvicorn app.main:app --port 8000 > /tmp/media.log 2>&1 &)
-          (cd apps/api && nohup node dist/src/server.js > /tmp/api.log 2>&1 &)
-          API_ORIGIN=http://localhost:4000 npm run build --workspace apps/web
-          (cd apps/web && nohup npx next start -p 3000 > /tmp/web.log 2>&1 &)
-          npx wait-on -t 90000 http://localhost:4000/health http://localhost:8000/health http://localhost:3000
+          (cd services/media && python -c "import app.main")  # fail fast on import errors
+          ffmpeg -hide_banner -version | head -1 && ffprobe -hide_banner -version | head -1
+          (cd services/media && exec python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/media.log 2>&1) & echo $! > /tmp/media.pid
+          (cd apps/api && exec node dist/src/server.js > /tmp/api.log 2>&1) & echo $! > /tmp/api.pid
+          (cd apps/web && exec npx next start -p 3000 > /tmp/web.log 2>&1) & echo $! > /tmp/web.pid
+          # wait-on defaults to HEAD; FastAPI GET routes answer HEAD with 405, so probe with GET.
+          for svc in media:8000/health api:4000/health web:3000/; do
+            name=${svc%%:*}; url="http://localhost:${svc#*:}"
+            if ! npx wait-on -t 60000 "http-get://${url#http://}"; then
+              echo "::error::$name not ready at $url"; ps -p "$(cat /tmp/$name.pid)" -o pid,stat,cmd || echo "$name process exited"
+              cat /tmp/$name.log; exit 1
+            fi
+            echo "$name ready ($url)"
+          done
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e --workspace apps/web
       - if: failure()
