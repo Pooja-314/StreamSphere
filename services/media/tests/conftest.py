@@ -1,9 +1,6 @@
-import functools
-import http.server
 import os
 import shutil
 import subprocess
-import threading
 from pathlib import Path
 
 import pytest
@@ -21,11 +18,9 @@ def media_server():
                         "-f", "lavfi", "-i", "sine=frequency=440:duration=4", "-c:v", "libx264", "-preset", "ultrafast",
                         "-c:a", "aac", "-shortest", str(SAMPLES / "clip.mp4")], check=True)
     (SAMPLES / "not-a-video.mp4").write_text("this is plain text pretending to be a video")
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(SAMPLES))
-    handler.log_message = lambda *a, **k: None
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{srv.server_address[1]}"
+    from tests.range_server import serve
+    srv, url = serve(str(SAMPLES))
+    yield url
     srv.shutdown()
 
 

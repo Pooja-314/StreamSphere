@@ -9,7 +9,6 @@ import secrets
 import threading
 import time
 import json as _json
-from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse

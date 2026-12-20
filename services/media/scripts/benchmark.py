@@ -6,8 +6,6 @@ recommender ranking on synthetic users. Writes benchmarks/RESULTS.md and benchma
 Run from services/media:  python scripts/benchmark.py
 """
 import base64
-import functools
-import http.server
 import json
 import os
 import shutil
@@ -15,7 +13,6 @@ import statistics
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -54,11 +51,8 @@ def main_():
         print("ffmpeg not installed; benchmark requires it"); return 1
     work = Path(tempfile.mkdtemp())
     make_inputs(work)
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(work))
-    handler.log_message = lambda *a, **k: None
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    from tests.range_server import serve
+    srv, base = serve(str(work))
     main.TOKEN = os.environ["INTERNAL_SERVICE_TOKEN"]
     client = TestClient(main.app, headers={"x-internal-token": main.TOKEN})
 

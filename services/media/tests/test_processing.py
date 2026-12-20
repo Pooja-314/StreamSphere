@@ -1,6 +1,5 @@
 import base64
 import shutil
-import subprocess
 import time
 
 import pytest
@@ -105,18 +104,22 @@ def test_explicit_retry_reexecutes_and_tracks_attempts(client, media_server):
 
 @needs_ffmpeg
 def test_retry_refused_for_succeeded_job(client, media_server):
-    client.post("/v1/process", json={"job_id": "job-ok-retry", "source_url": f"{media_server}/clip.mp4"})
+    first = client.post("/v1/process", json={"job_id": "job-ok-retry", "source_url": f"{media_server}/clip.mp4"}).json()
+    assert first["status"] == "SUCCEEDED", first  # precondition: initial processing really succeeded
     assert client.post("/v1/jobs/job-ok-retry/retry").status_code == 409
 
 
 @needs_ffmpeg
 def test_thumbnail_is_a_complete_jpeg_from_limited_range_h264(media_server):
-    # Regression for EINVAL (-22) from the MJPEG encoder on FFmpeg 7+/8: the fixture is yuv420p (limited range).
+    # Regression for EINVAL (-22) from Ubuntu FFmpeg 8.0.1's MJPEG encoder: the fixture is limited-range H.264.
+    from io import BytesIO
+    from PIL import Image
     from app import media
     data = base64.b64decode(media.thumbnail(f"{media_server}/clip.mp4", 4.0))
     assert media.is_jpeg(data)
-    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height", "-of", "csv=p=0", "-"], input=data, capture_output=True)
-    assert probe.stdout.decode().strip() == "mjpeg,640,480"
+    with Image.open(BytesIO(data)) as im:  # independent decoder (libjpeg via Pillow), not FFmpeg
+        im.load()
+        assert im.format == "JPEG" and im.size == (640, 480)  # 320x240 fixture → 640 wide, 4:3 kept
 
 
 def test_thumbnail_failure_message_is_deterministic(media_server):
