@@ -60,7 +60,7 @@ jobs:
       - name: Tests on PostgreSQL
         run: npm test --workspace apps/api
         env: { TEST_DATABASE_URL: "${{ env.TEST_PG }}" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: api-coverage, path: apps/api/coverage, if-no-files-found: ignore }
 
@@ -130,7 +130,7 @@ jobs:
       - run: npm run e2e --workspace apps/web
       - if: failure()
         run: tail -n 200 /tmp/api.log /tmp/media.log /tmp/web.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: playwright-report, path: apps/web/playwright-report, if-no-files-found: ignore }
 
